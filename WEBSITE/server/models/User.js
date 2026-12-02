@@ -18,6 +18,29 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       unique: true,
     },
+    fullName: {
+      type: String,
+      trim: true,
+      maxlength: 100,
+      default: '',
+    },
+    mobile: {
+      type: String,
+      trim: true,
+      maxlength: 32,
+      default: '',
+    },
+    deliveryAddress: {
+      type: String,
+      trim: true,
+      maxlength: 250,
+      default: '',
+    },
+    profileImage: {
+      type: String,
+      maxlength: 1100000,
+      default: '',
+    },
     passwordHash: {
       type: String,
       required: true,

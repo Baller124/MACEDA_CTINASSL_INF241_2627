@@ -1,91 +1,14 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { Icon } from './components/Icon'
+import { CartPanel } from './components/CartPanel'
+import { DeleteAccountDialog } from './components/DeleteAccountDialog'
+import { InventoryPanel } from './components/InventoryPanel'
+import { NavigationPanel } from './components/NavigationPanel'
+import { ProfilePage } from './components/ProfilePage'
+import { ProductImage } from './components/ProductImage'
+import { allProducts, sushiProducts, teaProducts } from './data/products'
+import { apiRequest, postApi } from './lib/api'
 import './App.css'
-
-const teaProducts = [
-  { name: 'Sencha', category: 'tea', price: 9.99, image: { file: 'crops/tea-sencha.png' } },
-  { name: 'Gyokuro', category: 'tea', price: 8.99, image: { file: 'crops/tea-gyokuro.png' } },
-  { name: 'Green tea', category: 'tea', price: 7.99, image: { file: 'crops/tea-green.png' } },
-  { name: 'Tezumi', category: 'tea', price: 9.99, image: { file: 'crops/tea-tezumi.png' } },
-  { name: 'Kabusecha', category: 'tea', price: 9.99, image: { file: 'crops/tea-kabusecha.png' } },
-  { name: 'Futomaki', category: 'tea', price: 14.99, image: { file: 'crops/tea-futomaki.png' } },
-]
-
-const sushiProducts = [
-  { name: 'Inumaki', category: 'sushi', price: 9.99, image: { file: 'crops/sushi-inumaki.png' } },
-  { name: 'Hosomaki', category: 'sushi', price: 9.99, image: { file: 'crops/sushi-hosomaki.png' } },
-  { name: 'Futomaki', category: 'sushi', price: 14.99, image: { file: 'crops/sushi-futomaki.png' } },
-  { name: 'Oshizushi', category: 'sushi', price: 25.99, image: { file: 'crops/sushi-oshizushi.png' } },
-  { name: 'Sushi Boat', category: 'sushi', price: 29.99, image: { file: 'crops/sushi-boat.png' } },
-  { name: 'Chirashi', category: 'sushi', price: 19.99, image: { file: 'crops/sushi-chirashi.png' } },
-]
-
-const allProducts = [...teaProducts, ...sushiProducts]
-
-async function postApi(path, body) {
-  let response
-  try {
-    response = await fetch(`/api/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-  } catch {
-    throw new Error('Could not reach the API. Make sure the Express server is running.')
-  }
-
-  if (!response.headers.get('content-type')?.includes('application/json')) {
-    throw new Error('The API returned an unexpected response. Check that the Express server is running.')
-  }
-
-  const result = await response.json()
-
-  if (!response.ok) {
-    throw new Error(result.message || 'The request could not be completed.')
-  }
-
-  return result
-}
-
-function Icon({ name, size = 28 }) {
-  const common = {
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2,
-    strokeLinecap: 'round',
-    strokeLinejoin: 'round',
-  }
-
-  const paths = {
-    search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 5 5" /></>,
-    close: <><path d="m6 6 12 12M18 6 6 18" /></>,
-    cart: <><path d="M3 4h2l2.4 11.3a2 2 0 0 0 2 1.6h8.8a2 2 0 0 0 2-1.6L22 8H6" /><circle cx="10" cy="21" r="1.5" /><circle cx="18" cy="21" r="1.5" /></>,
-    menu: <><path d="M3 6h18M3 12h18M3 18h18" /></>,
-    eye: <><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" /><circle cx="12" cy="12" r="2.5" /><path d="m4 20 16-16" /></>,
-    back: <><path d="m15 18-6-6 6-6" /><path d="M9 12h12" /></>,
-    plus: <><path d="M12 5v14M5 12h14" /></>,
-  }
-
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" {...common}>
-      {paths[name]}
-    </svg>
-  )
-}
-
-function ProductImage({ product, className = '' }) {
-  return (
-    <div
-      className={`product-image ${className}`}
-      role="img"
-      aria-label={`${product.name} product`}
-      style={{
-        backgroundImage: `url("/assets/${product.image.file}")`,
-        backgroundPosition: 'center',
-      }}
-    />
-  )
-}
-
 function PasswordInput({ label, value, onChange, required = true, autoComplete, minLength }) {
   const [visible, setVisible] = useState(false)
 
@@ -177,7 +100,7 @@ function AuthPage({ mode, onLogin, onCreateAccount, onNavigate }) {
             <div className="brand-mark" aria-label="Urban Roll" />
             <label className="auth-field">
               <span>Username</span>
-              <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+              <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="Enter your username" required />
             </label>
             <PasswordInput label="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
             <button type="button" className="forgot-link" onClick={() => onNavigate('forgot')}>Forgot password?</button>
@@ -210,11 +133,11 @@ function AuthPage({ mode, onLogin, onCreateAccount, onNavigate }) {
             <>
               <label className="auth-field">
                 <span>Username :</span>
-                <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" required />
+                <input value={username} onChange={(event) => setUsername(event.target.value)} autoComplete="username" placeholder="Choose a username" required />
               </label>
               <label className="auth-field">
                 <span>Gmail/Email :</span>
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="name@example.com" required />
               </label>
               <PasswordInput label="Create Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} />
               <PasswordInput label="Confirm Password:" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
@@ -223,12 +146,12 @@ function AuthPage({ mode, onLogin, onCreateAccount, onNavigate }) {
             <>
               <label className="auth-field">
                 <span>Username/Email :</span>
-                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+                <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="name@example.com" required />
               </label>
               <PasswordInput label="New Password:" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" />
               <label className="auth-field">
                 <span>One Time Pin:</span>
-                <input value={pin} onChange={(event) => setPin(event.target.value)} inputMode="numeric" autoComplete="one-time-code" />
+                <input value={pin} onChange={(event) => setPin(event.target.value)} inputMode="numeric" autoComplete="one-time-code" placeholder="Enter verification code" />
               </label>
               <button type="button" className="send-otp" onClick={sendPin}>Send OTP</button>
               {message && <p className="form-message form-message--info" role="status">{message}</p>}
@@ -256,7 +179,7 @@ function MenuHeader({ category, setCategory, search, setSearch, cartCount, onCar
       </button>
       <label className="search-box">
         <Icon name="search" size={29} />
-        <input aria-label="Search menu" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <input aria-label="Search menu" placeholder="Search the menu..." value={search} onChange={(event) => setSearch(event.target.value)} />
         {search && <button type="button" aria-label="Clear search" onClick={() => setSearch('')}><Icon name="close" size={20} /></button>}
       </label>
       <nav className="category-nav" aria-label="Menu categories">
@@ -284,7 +207,7 @@ function ProductCard({ product, compact = false, showCategory = false, onSelect,
       </button>
       <div className="product-card__bottom">
         <span className="product-price">${product.price.toFixed(2)}</span>
-        <button className="add-button" type="button" onClick={() => onAdd(product)}>{compact ? 'add to cart' : 'Add'}</button>
+        <button className="add-button" type="button" onClick={() => onAdd(product)}>Add</button>
       </div>
     </article>
   )
@@ -300,19 +223,54 @@ function HorizontalProductCard({ product, onSelect, onAdd }) {
         <button type="button" className="horizontal-product-card__name" onClick={() => onSelect(product)}>{product.name}</button>
         <div className="product-card__bottom">
           <span className="product-price">${product.price.toFixed(2)}</span>
-          <button className="add-button add-button--wide" type="button" onClick={() => onAdd(product)}>add to cart</button>
+          <button className="add-button add-button--wide" type="button" onClick={() => onAdd(product)}>Add</button>
         </div>
       </div>
     </article>
   )
 }
 
-function MenuPage({ category, setCategory, onLogout }) {
+const emptyInventoryForm = {
+  sku: '',
+  name: '',
+  category: 'tea',
+  price: '',
+  stock: '',
+  imageFile: '',
+}
+
+function profileFromUser(user) {
+  return {
+    username: user.username,
+    email: user.email,
+    fullName: user.fullName ?? '',
+    mobile: user.mobile ?? '',
+    deliveryAddress: user.deliveryAddress ?? '',
+    profileImage: user.profileImage ?? '',
+  }
+}
+
+function MenuPage({ category, setCategory, user, onProfileUpdate, onLogout }) {
   const [search, setSearch] = useState('')
   const [selectedItem, setSelectedItem] = useState(null)
   const [cart, setCart] = useState([])
   const [openPanel, setOpenPanel] = useState('')
   const [orderMessage, setOrderMessage] = useState('')
+  const [cartMessage, setCartMessage] = useState('')
+  const [recentOrders, setRecentOrders] = useState([])
+  const [inventory, setInventory] = useState([])
+  const [inventoryLoading] = useState(false)
+  const [inventoryError, setInventoryError] = useState('')
+  const [inventoryFilter, setInventoryFilter] = useState('active')
+  const [inventoryForm, setInventoryForm] = useState(emptyInventoryForm)
+  const [editingSku, setEditingSku] = useState('')
+  const [inventorySaving, setInventorySaving] = useState(false)
+  const [profileForm, setProfileForm] = useState(() => profileFromUser(user))
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [editingProfile, setEditingProfile] = useState(false)
+  const [profileDeleting, setProfileDeleting] = useState(false)
+  const [showDeleteAccountDialog, setShowDeleteAccountDialog] = useState(false)
   const query = search.trim().toLowerCase()
   const filteredProducts = useMemo(
     () => (query ? allProducts : category === 'tea' ? teaProducts : sushiProducts)
@@ -321,8 +279,15 @@ function MenuPage({ category, setCategory, onLogout }) {
   )
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0)
 
+  useEffect(() => {
+    if (!cartMessage) return undefined
+    const timeout = window.setTimeout(() => setCartMessage(''), 2600)
+    return () => window.clearTimeout(timeout)
+  }, [cartMessage])
+
   function addToCart(product) {
     setOrderMessage('')
+    setCartMessage(`${product.name} added to cart`)
     setCart((current) => {
       const existing = current.find((item) => item.category === product.category && item.name === product.name)
       return existing
@@ -331,8 +296,183 @@ function MenuPage({ category, setCategory, onLogout }) {
     })
   }
 
+  function changeQuantity(product, amount) {
+    setCart((current) => current.flatMap((item) => {
+      if (item.category !== product.category || item.name !== product.name) return [item]
+      const quantity = item.quantity + amount
+      return quantity > 0 ? [{ ...item, quantity }] : []
+    }))
+  }
+
+  function removeFromCart(product) {
+    setCart((current) => current.filter((item) => item.category !== product.category || item.name !== product.name))
+    setCartMessage(`${product.name} removed from cart`)
+  }
+
+  function editInventory(item) {
+    setEditingSku(item.sku)
+    setInventoryForm({
+      sku: item.sku,
+      name: item.name,
+      category: item.category,
+      price: String(item.price),
+      stock: String(item.stock),
+      imageFile: item.imageFile,
+    })
+    setInventoryError('')
+  }
+
+  function cancelInventoryEdit() {
+    setEditingSku('')
+    setInventoryForm(emptyInventoryForm)
+    setInventoryError('')
+  }
+
+  async function saveInventory(event) {
+    event.preventDefault()
+    setInventorySaving(true)
+    setInventoryError('')
+    const body = {
+      name: inventoryForm.name,
+      category: inventoryForm.category,
+      price: Number(inventoryForm.price),
+      stock: Number(inventoryForm.stock),
+      imageFile: inventoryForm.imageFile,
+    }
+
+    if (!editingSku) body.sku = inventoryForm.sku
+
+    try {
+      const result = await apiRequest(editingSku ? 'inventory/' + editingSku : 'inventory', {
+        method: editingSku ? 'PATCH' : 'POST',
+        body,
+      })
+      setInventory((current) => editingSku
+        ? current.map((item) => item.sku === result.inventory.sku ? result.inventory : item)
+        : [...current, result.inventory].sort((a, b) => a.name.localeCompare(b.name)))
+      setCartMessage(editingSku ? 'Inventory item updated.' : 'Inventory item created.')
+      cancelInventoryEdit()
+    } catch (saveError) {
+      setInventoryError(saveError instanceof Error ? saveError.message : 'Could not save inventory.')
+    } finally {
+      setInventorySaving(false)
+    }
+  }
+
+  async function archiveInventory(item) {
+    if (!window.confirm('Archive ' + item.name + '? It can be restored later.')) return
+    setInventoryError('')
+    try {
+      const result = await apiRequest('inventory/' + item.sku, { method: 'DELETE' })
+      setInventory((current) => current.map((entry) => entry.sku === result.inventory.sku ? result.inventory : entry))
+      setCartMessage(item.name + ' archived.')
+    } catch (archiveError) {
+      setInventoryError(archiveError instanceof Error ? archiveError.message : 'Could not archive inventory.')
+    }
+  }
+
+  async function restoreInventory(item) {
+    setInventoryError('')
+    try {
+      const result = await apiRequest('inventory/' + item.sku, { method: 'PATCH', body: { isActive: true } })
+      setInventory((current) => current.map((entry) => entry.sku === result.inventory.sku ? result.inventory : entry))
+      setCartMessage(item.name + ' restored.')
+    } catch (restoreError) {
+      setInventoryError(restoreError instanceof Error ? restoreError.message : 'Could not restore inventory.')
+    }
+  }
+
+  function openProfile() {
+    setProfileForm(profileFromUser(user))
+    setProfileError('')
+    setEditingProfile(false)
+    setOpenPanel('profile')
+  }
+
+  function selectProfileImage(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProfileError('Choose a JPG, PNG, or WebP image.')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = (loadEvent) => {
+      const image = new Image()
+      image.onload = () => {
+        const limit = 512
+        const scale = Math.min(1, limit / Math.max(image.width, image.height))
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.max(1, Math.round(image.width * scale))
+        canvas.height = Math.max(1, Math.round(image.height * scale))
+        const context = canvas.getContext('2d')
+
+        if (!context) {
+          setProfileError('Could not prepare that image. Please try another file.')
+          return
+        }
+
+        context.drawImage(image, 0, 0, canvas.width, canvas.height)
+        const profileImage = canvas.toDataURL('image/jpeg', 0.82)
+
+        if (profileImage.length > 1100000) {
+          setProfileError('That image is still too large. Please use a smaller image.')
+          return
+        }
+
+        setProfileForm((current) => ({ ...current, profileImage }))
+        setProfileError('')
+      }
+      image.onerror = () => setProfileError('Could not process that image. Please try another file.')
+      image.src = typeof loadEvent.target?.result === 'string' ? loadEvent.target.result : ''
+    }
+    reader.onerror = () => setProfileError('Could not read that image. Please try another file.')
+    reader.readAsDataURL(file)
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    setProfileSaving(true)
+    setProfileError('')
+    try {
+      const result = await apiRequest('users/' + user.id, {
+        method: 'PATCH',
+        body: profileForm,
+      })
+      const savedUser = { ...result.user, profileImage: result.user.profileImage ?? profileForm.profileImage }
+      onProfileUpdate(savedUser)
+      setProfileForm(profileFromUser(savedUser))
+      setEditingProfile(false)
+      setCartMessage('Profile updated.')
+    } catch (saveError) {
+      setProfileError(saveError instanceof Error ? saveError.message : 'Could not update your profile.')
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  async function confirmDeleteAccount() {
+    setProfileDeleting(true)
+    setProfileError('')
+    try {
+      await apiRequest('users/' + user.id, { method: 'DELETE' })
+      setShowDeleteAccountDialog(false)
+      onLogout('Your account has been permanently deleted.')
+    } catch (deleteError) {
+      setProfileError(deleteError instanceof Error ? deleteError.message : 'Could not delete your account.')
+      setProfileDeleting(false)
+    }
+  }
+
   function placeOrder() {
     if (cart.length === 0) return
+    setRecentOrders((orders) => [{
+      id: Date.now(),
+      items: cart.map((item) => ({ ...item })),
+    }, ...orders].slice(0, 5))
     setCart([])
     setOrderMessage('Order placed! This demo does not send orders to a restaurant.')
   }
@@ -345,14 +485,43 @@ function MenuPage({ category, setCategory, onLogout }) {
     <main className={`menu-page menu-page--${category}`}>
       <MenuHeader
         category={category}
-        setCategory={setCategory}
+        setCategory={(nextCategory) => {
+          setCategory(nextCategory)
+          if (openPanel === 'profile') setOpenPanel('')
+        }}
         search={search}
         setSearch={setSearch}
         cartCount={cartCount}
         onCart={() => setOpenPanel('cart')}
         onToggleNav={() => setOpenPanel(openPanel === 'nav' ? '' : 'nav')}
       />
-      {category === 'sushi' && !query ? (
+      {cartMessage && <p className="cart-toast" role="status">{cartMessage}</p>}
+      {openPanel === 'profile' ? (
+        <>
+        <ProfilePage
+          profile={profileForm}
+          saving={profileSaving}
+          deleting={profileDeleting}
+          error={profileError}
+          editing={editingProfile}
+          onEdit={() => setEditingProfile(true)}
+          onChange={setProfileForm}
+          onImageChange={selectProfileImage}
+          onClearImage={() => setProfileForm((current) => ({ ...current, profileImage: '' }))}
+          onSave={saveProfile}
+          onCancelEdit={() => {
+            setProfileForm(profileFromUser(user))
+            setProfileError('')
+            setEditingProfile(false)
+          }}
+          onLogout={onLogout}
+          onDeleteAccount={() => setShowDeleteAccountDialog(true)}
+          recentOrders={recentOrders}
+          onAdd={addToCart}
+        />
+        {showDeleteAccountDialog && <DeleteAccountDialog deleting={profileDeleting} onCancel={() => setShowDeleteAccountDialog(false)} onConfirm={confirmDeleteAccount} />}
+        </>
+      ) : category === 'sushi' && !query ? (
         <section className="sushi-layout" aria-label="Sushi menu">
           <div className="sushi-layout__main">
             <button type="button" className="sushi-feature" aria-label="View Nigiri set" onClick={() => setSelectedItem(promoProduct)} />
@@ -426,7 +595,7 @@ function MenuPage({ category, setCategory, onLogout }) {
         </div>
       )}
 
-      {openPanel && (
+      {openPanel && openPanel !== 'profile' && (
         <div className="side-panel-backdrop" onMouseDown={(event) => {
           if (event.target === event.currentTarget) setOpenPanel('')
         }}>
@@ -435,33 +604,39 @@ function MenuPage({ category, setCategory, onLogout }) {
               <Icon name="close" size={26} />
             </button>
             {openPanel === 'cart' ? (
-              <>
-                <h2>Your Cart</h2>
-                {orderMessage && <p className="order-confirmation" role="status">{orderMessage}</p>}
-                {cart.length === 0 ? (
-                  !orderMessage && <p className="empty-cart">Your cart is empty.</p>
-                ) : (
-                  <>
-                    <ul className="cart-list">
-                      {cart.map((item) => (
-                        <li key={`${item.category}-${item.name}`}>
-                          <span>{item.name} ({item.category}) × {item.quantity}</span>
-                          <strong>${(item.price * item.quantity).toFixed(2)}</strong>
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="cart-total">Total <strong>${cart.reduce((sum, item) => sum + item.price * item.quantity, 0).toFixed(2)}</strong></p>
-                    <button className="order-button" type="button" onClick={placeOrder}>Order Now</button>
-                  </>
-                )}
-              </>
+              <CartPanel
+                cart={cart}
+                orderMessage={orderMessage}
+                onChangeQuantity={changeQuantity}
+                onRemoveItem={removeFromCart}
+                onPlaceOrder={placeOrder}
+              />
+            ) : openPanel === 'inventory' ? (
+              <InventoryPanel
+                items={inventory}
+                loading={inventoryLoading}
+                error={inventoryError}
+                filter={inventoryFilter}
+                setFilter={setInventoryFilter}
+                form={inventoryForm}
+                setForm={setInventoryForm}
+                editingSku={editingSku}
+                saving={inventorySaving}
+                onSave={saveInventory}
+                onEdit={editInventory}
+                onCancelEdit={cancelInventoryEdit}
+                onArchive={archiveInventory}
+                onRestore={restoreInventory}
+              />
             ) : (
-              <>
-                <h2>Urban Roll</h2>
-                <button className="panel-link" type="button" onClick={() => { setCategory('tea'); setOpenPanel('') }}>Tea menu</button>
-                <button className="panel-link" type="button" onClick={() => { setCategory('sushi'); setOpenPanel('') }}>Sushi menu</button>
-                <button className="panel-link" type="button" onClick={onLogout}>Log out</button>
-              </>
+              <NavigationPanel
+                onHome={() => { setCategory('tea'); setOpenPanel('') }}
+                onTeaMenu={() => { setCategory('tea'); setOpenPanel('') }}
+                onSushiMenu={() => { setCategory('sushi'); setOpenPanel('') }}
+                onViewCart={() => setOpenPanel('cart')}
+                onMyAccount={openProfile}
+                onLogout={onLogout}
+              />
             )}
           </aside>
         </div>
@@ -474,6 +649,7 @@ function App() {
   const [mode, setMode] = useState('login')
   const [category, setCategory] = useState('tea')
   const [notice, setNotice] = useState('')
+  const [currentUser, setCurrentUser] = useState(null)
 
   function navigate(nextMode) {
     setNotice('')
@@ -487,13 +663,26 @@ function App() {
   }
 
   async function login(credentials) {
-    await postApi('auth/login', credentials)
+    const result = await postApi('auth/login', credentials)
+    setCurrentUser(result.user)
     setCategory('tea')
     setMode('menu')
   }
 
   if (mode === 'menu') {
-    return <MenuPage category={category} setCategory={setCategory} onLogout={() => { setMode('login'); setNotice('You have been logged out.') }} />
+    return (
+      <MenuPage
+        category={category}
+        setCategory={setCategory}
+        user={currentUser}
+        onProfileUpdate={setCurrentUser}
+        onLogout={(noticeMessage = 'You have been logged out.') => {
+          setCurrentUser(null)
+          setMode('login')
+          setNotice(noticeMessage)
+        }}
+      />
+    )
   }
 
   return (
